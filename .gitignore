@@ -1,0 +1,29 @@
+# Datasets (too large for GitHub)
+asl_alphabet_train/
+asl_alphabet_test/
+
+# Keras/TF saved model (heavy)
+*.h5
+
+# TensorBoard logs
+logs/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# IDE files
+.idea/
+.vscode/
+*.swp
+
+# OS files
+.DS_Store
+Thumbs.db
