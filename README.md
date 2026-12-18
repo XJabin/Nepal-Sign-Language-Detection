@@ -91,6 +91,20 @@ The detector crops a **Region of Interest** from the camera feed, runs TFLite in
 
 This project was trained on the [ASL Alphabet Dataset](https://www.kaggle.com/datasets/grassknoted/asl-alphabet) from Kaggle. You can adapt it for Nepali Sign Language by replacing the dataset folders.
 
+### Training and held-out evaluation
+
+Place exactly 29 class subdirectories in both `asl_alphabet_train/` and
+`asl_alphabet_test/`. Training will stop with an error if the class sets differ
+or if the dataset is detected as fewer than 29 classes.
+
+```bash
+python model.py
+```
+
+After training, held-out metrics are written to
+`model/test_results.json`, including loss, accuracy, per-class precision/recall/F1,
+and the confusion matrix.
+
 ---
 
 ## 📄 License

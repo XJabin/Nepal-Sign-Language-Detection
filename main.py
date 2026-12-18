@@ -43,7 +43,7 @@ class NepalSignLanguageDetector:
         try:
             with open(labels_path, "r", encoding="utf-8") as f:
                 self.labels = [line.strip() for line in f if line.strip()]
-            if len(self.labels) == 1 and self.labels[0] == "asl_alphabet_train":
+            if len(self.labels) != len(DEFAULT_LABELS) or set(self.labels) != set(DEFAULT_LABELS):
                 self.labels = DEFAULT_LABELS.copy()
                 with open(labels_path, "w", encoding="utf-8") as f:
                     f.write("\n".join(self.labels) + "\n")
