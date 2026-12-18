@@ -206,6 +206,13 @@ class NepalSignLanguageDetector:
             self.model.allocate_tensors()
             self.input_details  = self.model.get_input_details()
             self.output_details = self.model.get_output_details()
+            output_shape = self.output_details[0]["shape"]
+            if int(output_shape[-1]) != len(self.labels):
+                self.model = None
+                raise RuntimeError(
+                    f"Model output has {int(output_shape[-1])} classes, but "
+                    f"{len(self.labels)} labels are loaded"
+                )
             self.status_var.set("✅ Model loaded — press Start Detection")
             self.start_button.state(["!disabled"])
         except Exception as e:

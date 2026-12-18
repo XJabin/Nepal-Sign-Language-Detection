@@ -1,0 +1,10 @@
+{
+  "status": "pending",
+  "message": "No held-out 29-class training run has completed. Accuracy and confusion matrix are not available.",
+  "held_out_test": {
+    "loss": null,
+    "accuracy": null,
+    "per_class": null,
+    "confusion_matrix": null
+  }
+}

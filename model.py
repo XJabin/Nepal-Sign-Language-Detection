@@ -181,6 +181,25 @@ with open(results_path, "w", encoding="utf-8") as f:
     json.dump(results, f, indent=2)
 log(f"✅ Held-out test results saved → {results_path}")
 
+results_dir = os.path.join(BASE_DIR, "results")
+os.makedirs(results_dir, exist_ok=True)
+
+public_results_path = os.path.join(results_dir, "results.json")
+with open(public_results_path, "w", encoding="utf-8") as f:
+    json.dump(results, f, indent=2)
+
+confusion_path = os.path.join(results_dir, "confusion_matrix.json")
+with open(confusion_path, "w", encoding="utf-8") as f:
+    json.dump(
+        {
+            "class_names": class_names,
+            "confusion_matrix": confusion.tolist(),
+        },
+        f,
+        indent=2,
+    )
+log(f"✅ Public test results saved → {public_results_path}")
+
 # Save Keras model
 h5_path = os.path.join(model_dir, "sign_language_model.h5")
 model.save(h5_path)

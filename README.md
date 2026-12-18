@@ -103,7 +103,15 @@ python model.py
 
 After training, held-out metrics are written to
 `model/test_results.json`, including loss, accuracy, per-class precision/recall/F1,
-and the confusion matrix.
+and the confusion matrix. The public copies are
+`results/results.json` and `results/confusion_matrix.json`.
+
+### Model status
+
+The previous TFLite artifact has been removed because it was trained on only one
+class and could not safely represent the 29 expected classes. No accuracy is
+claimed until a held-out 29-class test run completes and produces
+`results/results.json`.
 
 ---
 
