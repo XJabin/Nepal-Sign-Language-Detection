@@ -14,6 +14,15 @@ test_path  = os.path.join(BASE_DIR, "asl_alphabet_test")
 model_dir  = os.path.join(BASE_DIR, "model")
 os.makedirs(model_dir, exist_ok=True)
 
+if not os.path.isdir(train_path):
+    raise FileNotFoundError(
+        f"Training dataset directory not found: {train_path}"
+    )
+if not os.path.isdir(test_path):
+    raise FileNotFoundError(
+        f"Testing dataset directory not found: {test_path}"
+    )
+
 # Hyperparameters
 img_size   = (224, 224)
 batch_size = 32

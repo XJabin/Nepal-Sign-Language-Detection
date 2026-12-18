@@ -1,11 +1,19 @@
 import cv2
 import numpy as np
-import tensorflow as tf
 import tkinter as tk
 from tkinter import ttk, font as tkfont
 from PIL import Image, ImageTk
 import os
+import subprocess
+import sys
 import time
+
+
+DEFAULT_LABELS = [
+    "A", "B", "C", "D", "E", "F", "G", "H", "I", "J",
+    "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T",
+    "U", "V", "W", "X", "Y", "Z", "del", "nothing", "space",
+]
 
 class NepalSignLanguageDetector:
     def __init__(self, root):
@@ -33,11 +41,16 @@ class NepalSignLanguageDetector:
         """Load class labels from model/labels.txt"""
         labels_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "model", "labels.txt")
         try:
-            with open(labels_path, "r") as f:
+            with open(labels_path, "r", encoding="utf-8") as f:
                 self.labels = [line.strip() for line in f if line.strip()]
+            if len(self.labels) == 1 and self.labels[0] == "asl_alphabet_train":
+                self.labels = DEFAULT_LABELS.copy()
+                with open(labels_path, "w", encoding="utf-8") as f:
+                    f.write("\n".join(self.labels) + "\n")
             self.status_var.set(f"Labels loaded: {', '.join(self.labels)}")
         except FileNotFoundError:
-            self.status_var.set("⚠ labels.txt not found — please train the model first.")
+            self.labels = DEFAULT_LABELS.copy()
+            self.status_var.set("Labels unavailable — using standard ASL labels")
 
     # ------------------------------------------------------------------
     # UI
@@ -150,9 +163,46 @@ class NepalSignLanguageDetector:
                                       "model", "sign_language_model.tflite")
             if not os.path.exists(model_path):
                 raise FileNotFoundError(f"Model not found: {model_path}")
+
+            if sys.platform == "darwin":
+                raise RuntimeError(
+                    "Native TFLite inference is disabled for this macOS/Python build "
+                    "because it segfaults in-process. Test mode remains available."
+                )
             self.status_var.set("Loading model…")
             self.root.update()
-            self.model = tf.lite.Interpreter(model_path=model_path)
+
+            probe = subprocess.run(
+                [
+                    sys.executable,
+                    "-c",
+                    (
+                        "import sys\n"
+                        "try:\n"
+                        " from ai_edge_litert.interpreter import Interpreter\n"
+                        "except Exception:\n"
+                        " import tensorflow as tf\n"
+                        " Interpreter=tf.lite.Interpreter\n"
+                        f"i=Interpreter(model_path={model_path!r}); i.allocate_tensors()\n"
+                    ),
+                ],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=30,
+            )
+            if probe.returncode != 0:
+                raise RuntimeError(
+                    "The TFLite native runtime is incompatible with this Python/macOS "
+                    "installation. Test mode remains available."
+                )
+
+            try:
+                from ai_edge_litert.interpreter import Interpreter
+            except Exception:
+                import tensorflow as tf
+                Interpreter = tf.lite.Interpreter
+
+            self.model = Interpreter(model_path=model_path)
             self.model.allocate_tensors()
             self.input_details  = self.model.get_input_details()
             self.output_details = self.model.get_output_details()
@@ -167,7 +217,17 @@ class NepalSignLanguageDetector:
     # ------------------------------------------------------------------
     def preprocess_frame(self, frame):
         img = cv2.resize(frame, (224, 224))
-        img = np.expand_dims(img, axis=0).astype(np.float32) / 255.0
+        input_detail = self.input_details[0]
+        dtype = input_detail["dtype"]
+        if np.issubdtype(dtype, np.floating):
+            img = img.astype(dtype) / 255.0
+        else:
+            quant = input_detail.get("quantization", (0.0, 0))
+            scale, zero_point = quant
+            img = ((img.astype(np.float32) / 255.0) / scale + zero_point).clip(
+                np.iinfo(dtype).min, np.iinfo(dtype).max
+            ).astype(dtype)
+        img = np.expand_dims(img, axis=0)
         return img
 
     def predict_sign(self, frame):
@@ -178,6 +238,10 @@ class NepalSignLanguageDetector:
             self.model.set_tensor(self.input_details[0]["index"], processed)
             self.model.invoke()
             prediction = self.model.get_tensor(self.output_details[0]["index"])[0]
+            output_detail = self.output_details[0]
+            if np.issubdtype(prediction.dtype, np.integer):
+                scale, zero_point = output_detail.get("quantization", (0.0, 0))
+                prediction = (prediction.astype(np.float32) - zero_point) * scale
             idx        = int(np.argmax(prediction))
             confidence = float(prediction[idx])
             label      = self.labels[idx] if idx < len(self.labels) else f"Class {idx}"

@@ -39,8 +39,13 @@ cd Nepal-Sign-Language-Detection
 ### 2. Install dependencies
 
 ```bash
-pip install -r requirements.txt
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
+
+On macOS, grant the Terminal or IDE permission to use the camera in
+**System Settings → Privacy & Security → Camera**.
 
 ### 3. Run the application
 
